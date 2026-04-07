@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinanceFlow – Daily Expense Tracker</title>
+  <meta name="description" content="Track your daily expenses effortlessly and get beautiful monthly summaries with FinanceFlow." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Animated background -->
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">💰</div>
+      <span class="logo-text">FinanceFlow</span>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="nav-btn active" id="nav-dashboard" onclick="showView('dashboard')">
+        <span class="nav-icon">📊</span> Dashboard
+      </button>
+      <button class="nav-btn" id="nav-add" onclick="showView('add')">
+        <span class="nav-icon">➕</span> Add Expense
+      </button>
+      <button class="nav-btn" id="nav-history" onclick="showView('history')">
+        <span class="nav-icon">📋</span> All Expenses
+      </button>
+      <button class="nav-btn" id="nav-monthly" onclick="showView('monthly')">
+        <span class="nav-icon">📅</span> Monthly Summary
+      </button>
+      <button class="nav-btn" id="nav-budget" onclick="showView('budget')">
+        <span class="nav-icon">🎯</span> Budget Goals
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="db-status-bar">
+        <span class="db-dot offline" id="db-status-dot"></span>
+        <span class="db-status-text" id="db-status-label" title="Data storage status">Local only</span>
+      </div>
+      <button class="btn-clear-all" onclick="confirmClearAll()">🗑 Clear All Data</button>
+    </div>
+  </aside>
+
+  <!-- Mobile top bar -->
+  <header class="mobile-header">
+    <button class="hamburger" id="hamburger" onclick="toggleSidebar()">☰</button>
+    <span class="mobile-logo">💰 FinanceFlow</span>
+    <div class="mobile-month-badge" id="mobile-month-badge"></div>
+  </header>
+
+  <!-- Main content -->
+  <main class="main-content">
+
+    <!-- ─── DASHBOARD VIEW ─────────────────────────────────── -->
+    <section class="view active" id="view-dashboard">
+      <div class="view-header">
+        <div>
+          <h1 class="view-title">Dashboard</h1>
+          <p class="view-sub" id="dash-date-label">Loading…</p>
+        </div>
+        <div class="month-selector">
+          <button class="month-nav" onclick="changeMonth(-1)">‹</button>
+          <span id="month-display" class="month-label">—</span>
+          <button class="month-nav" onclick="changeMonth(1)">›</button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-spend">
+          <div class="kpi-icon">💸</div>
+          <div class="kpi-info">
+            <span class="kpi-label">Total Spent</span>
+            <span class="kpi-val" id="kpi-total">₹0</span>
+          </div>
+        </div>
+        <div class="kpi-card kpi-today">
+          <div class="kpi-icon">📆</div>
+          <div class="kpi-info">
+            <span class="kpi-label">Today's Spend</span>
+            <span class="kpi-val" id="kpi-today">₹0</span>
+          </div>
+        </div>
+        <div class="kpi-card kpi-avg">
+          <div class="kpi-icon">📈</div>
+          <div class="kpi-info">
+            <span class="kpi-label">Daily Average</span>
+            <span class="kpi-val" id="kpi-avg">₹0</span>
+          </div>
+        </div>
+        <div class="kpi-card kpi-budget">
+          <div class="kpi-icon">🎯</div>
+          <div class="kpi-info">
+            <span class="kpi-label">Budget Left</span>
+            <span class="kpi-val" id="kpi-budget">₹0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Budget progress bar -->
+      <div class="card budget-progress-card">
+        <div class="card-header">
+          <span>Monthly Budget Usage</span>
+          <span id="budget-pct-label" class="badge">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="budget-bar"></div>
+        </div>
+        <div class="budget-hint" id="budget-hint">Set a budget goal to track progress</div>
+      </div>
+
+      <!-- Recent + Category split -->
+      <div class="two-col">
+        <!-- Recent Expenses -->
+        <div class="card">
+          <div class="card-header">
+            <span>Recent Expenses</span>
+            <button class="link-btn" onclick="showView('history')">View All →</button>
+          </div>
+          <div id="recent-list" class="txn-list">
+            <div class="empty-state">No expenses yet 🌱</div>
+          </div>
+        </div>
+
+        <!-- Category Breakdown -->
+        <div class="card">
+          <div class="card-header">
+            <span>By Category</span>
+          </div>
+          <div id="cat-breakdown" class="cat-list">
+            <div class="empty-state">No data yet</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Trend chart -->
+      <div class="card chart-card">
+        <div class="card-header">
+          <span>Daily Spend – <span id="chart-month-label">This Month</span></span>
+        </div>
+        <canvas id="spendChart" height="200"></canvas>
+        <div class="empty-chart-msg" id="chart-empty">Add expenses to see your trend</div>
+      </div>
+    </section>
+
+    <!-- ─── ADD EXPENSE VIEW ───────────────────────────────── -->
+    <section class="view" id="view-add">
+      <div class="view-header">
+        <div>
+          <h1 class="view-title">Add Expense</h1>
+          <p class="view-sub">Log a new transaction</p>
+        </div>
+      </div>
+
+      <div class="form-card card">
+        <div class="form-group">
+          <label for="exp-amount">Amount (₹) *</label>
+          <input type="number" id="exp-amount" placeholder="0.00" min="0" step="0.01" />
+        </div>
+        <div class="form-group">
+          <label for="exp-desc">Description *</label>
+          <input type="text" id="exp-desc" placeholder="e.g. Grocery shopping" maxlength="80" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="exp-cat">Category</label>
+            <select id="exp-cat">
+              <option value="Food & Dining">🍔 Food & Dining</option>
+              <option value="Transport">🚗 Transport</option>
+              <option value="Shopping">🛍 Shopping</option>
+              <option value="Entertainment">🎬 Entertainment</option>
+              <option value="Health">💊 Health</option>
+              <option value="Utilities">💡 Utilities</option>
+              <option value="Education">📚 Education</option>
+              <option value="Travel">✈ Travel</option>
+              <option value="Rent / EMI">🏠 Rent / EMI</option>
+              <option value="Other">📦 Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="exp-date">Date *</label>
+            <input type="date" id="exp-date" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="exp-notes">Notes (optional)</label>
+          <textarea id="exp-notes" rows="2" placeholder="Any extra details…"></textarea>
+        </div>
+        <button class="btn-primary" onclick="addExpense()" id="add-btn">
+          ➕ Add Expense
+        </button>
+        <div class="toast" id="add-toast"></div>
+      </div>
+
+      <!-- Quick add shortcuts -->
+      <div class="card quick-card">
+        <div class="card-header"><span>⚡ Quick Categories</span></div>
+        <div class="quick-cats">
+          <button class="quick-cat" onclick="quickCat('Food & Dining','🍔')">🍔 Food</button>
+          <button class="quick-cat" onclick="quickCat('Transport','🚗')">🚗 Transport</button>
+          <button class="quick-cat" onclick="quickCat('Shopping','🛍')">🛍 Shopping</button>
+          <button class="quick-cat" onclick="quickCat('Entertainment','🎬')">🎬 Entertainment</button>
+          <button class="quick-cat" onclick="quickCat('Health','💊')">💊 Health</button>
+          <button class="quick-cat" onclick="quickCat('Utilities','💡')">💡 Utilities</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── ALL EXPENSES VIEW ──────────────────────────────── -->
+    <section class="view" id="view-history">
+      <div class="view-header">
+        <div>
+          <h1 class="view-title">All Expenses</h1>
+          <p class="view-sub" id="history-count">0 records</p>
+        </div>
+        <div class="history-filters">
+          <input type="text" id="search-box" placeholder="🔍 Search…" oninput="renderHistory()" />
+          <select id="filter-cat" onchange="renderHistory()">
+            <option value="">All Categories</option>
+            <option value="Food & Dining">🍔 Food & Dining</option>
+            <option value="Transport">🚗 Transport</option>
+            <option value="Shopping">🛍 Shopping</option>
+            <option value="Entertainment">🎬 Entertainment</option>
+            <option value="Health">💊 Health</option>
+            <option value="Utilities">💡 Utilities</option>
+            <option value="Education">📚 Education</option>
+            <option value="Travel">✈ Travel</option>
+            <option value="Rent / EMI">🏠 Rent / EMI</option>
+            <option value="Other">📦 Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="card">
+        <div id="history-list" class="txn-list full-list"></div>
+      </div>
+    </section>
+
+    <!-- ─── MONTHLY SUMMARY VIEW ───────────────────────────── -->
+    <section class="view" id="view-monthly">
+      <div class="view-header">
+        <div>
+          <h1 class="view-title">Monthly Summary</h1>
+          <p class="view-sub">Your spending at a glance</p>
+        </div>
+        <div class="month-selector">
+          <button class="month-nav" onclick="changeMonth(-1)">‹</button>
+          <span id="summary-month-display" class="month-label">—</span>
+          <button class="month-nav" onclick="changeMonth(1)">›</button>
+        </div>
+      </div>
+
+      <!-- Summary KPI row -->
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-spend">
+          <div class="kpi-icon">💸</div>
+          <div class="kpi-info">
+            <span class="kpi-label">Total Spent</span>
+            <span class="kpi-val" id="sum-total">₹0</span>
+          </div>
+        </div>
+        <div class="kpi-card kpi-today">
+          <div class="kpi-icon">📦</div>
+          <div class="kpi-info">
+            <span class="kpi-label">Transactions</span>
+            <span class="kpi-val" id="sum-count">0</span>
+          </div>
+        </div>
+        <div class="kpi-card kpi-avg">
+          <div class="kpi-icon">📊</div>
+          <div class="kpi-info">
+            <span class="kpi-label">Avg per Day</span>
+            <span class="kpi-val" id="sum-avg">₹0</span>
+          </div>
+        </div>
+        <div class="kpi-card kpi-budget">
+          <div class="kpi-icon">🏆</div>
+          <div class="kpi-info">
+            <span class="kpi-label">Top Category</span>
+            <span class="kpi-val" id="sum-top-cat" style="font-size:1rem">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category donut + table -->
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header"><span>Category Breakdown</span></div>
+          <canvas id="catChart" height="260"></canvas>
+          <div class="empty-chart-msg" id="cat-chart-empty">No data for this month</div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span>Breakdown Table</span></div>
+          <div id="cat-table" class="cat-list"></div>
+        </div>
+      </div>
+
+      <!-- Day-by-day log -->
+      <div class="card">
+        <div class="card-header"><span>Day-by-Day Log</span></div>
+        <div id="day-log" class="day-log-list"></div>
+      </div>
+
+      <!-- Export button -->
+      <div style="text-align:center;margin-top:1.5rem">
+        <button class="btn-primary" onclick="exportCSV()" style="max-width:260px">
+          📥 Export as CSV
+        </button>
+      </div>
+    </section>
+
+    <!-- ─── BUDGET GOALS VIEW ──────────────────────────────── -->
+    <section class="view" id="view-budget">
+      <div class="view-header">
+        <div>
+          <h1 class="view-title">Budget Goals</h1>
+          <p class="view-sub">Set monthly spending limits</p>
+        </div>
+      </div>
+
+      <div class="card form-card">
+        <div class="form-group">
+          <label for="budget-total">Overall Monthly Budget (₹)</label>
+          <input type="number" id="budget-total" placeholder="e.g. 20000" min="0" />
+        </div>
+        <button class="btn-primary" onclick="saveBudget()">💾 Save Budget</button>
+        <div class="toast" id="budget-toast"></div>
+      </div>
+
+      <!-- Category budgets -->
+      <div class="card">
+        <div class="card-header"><span>Category Limits</span></div>
+        <div id="cat-budget-list" class="cat-budget-grid"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Delete confirmation modal -->
+  <div class="modal-overlay" id="modal-overlay" onclick="closeModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+      <h2 id="modal-title">Confirm Delete</h2>
+      <p id="modal-body">Are you sure?</p>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+        <button class="btn-danger" id="modal-confirm-btn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
